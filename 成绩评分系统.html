@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>燕山大学毕昇编译器讨论课评分系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Microsoft YaHei', sans-serif; }
+        body { padding: 20px; background: #f5f7fa; }
+        .container { max-width: 1400px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .tab-container { margin-bottom: 30px; }
+        .tabs { display: flex; border-bottom: 1px solid #ddd; }
+        .tab { padding: 12px 24px; cursor: pointer; border-bottom: 3px solid transparent; font-size: 16px; }
+        .tab.active { border-bottom-color: #2c3e50; color: #2c3e50; font-weight: bold; }
+        .tab-content { display: none; margin-top: 20px; }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 500; color: #333; }
+        input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; }
+        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: 500; }
+        .btn-primary { background: #2c3e50; color: #fff; }
+        .btn-success { background: #27ae60; color: #fff; }
+        .btn-warning { background: #f39c12; color: #fff; }
+        .btn-danger { background: #e74c3c; color: #fff; }
+        .btn-info { background: #3498db; color: #fff; }
+        .btn:hover { opacity: 0.9; }
+        .table-container { margin-top: 20px; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: center; border: 1px solid #ddd; }
+        th { background: #f8f9fa; font-weight: 500; }
+        tr:nth-child(even) { background: #f8f9fa; }
+        .weight-setting { display: flex; gap: 20px; margin-bottom: 20px; }
+        .weight-item { flex: 1; }
+        .alert { padding: 15px; margin-bottom: 20px; border-radius: 4px; }
+        .alert-success { background: #d4edda; color: #155724; }
+        .alert-error { background: #f8d7da; color: #721c24; }
+        .alert-info { background: #d1ecf1; color: #0c5460; }
+        .hidden { display: none; }
+        .group-selector { margin-bottom: 20px; }
+        .import-template { margin-top: 8px; font-size: 13px; color: #2980b9; }
+        .import-template a { color: #2980b9; text-decoration: none; }
+        .import-template a:hover { text-decoration: underline; }
+        .security-tools { margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 4px; }
+        .security-tools h4 { margin-bottom: 10px; color: #2c3e50; }
+        .tool-group { display: flex; gap: 10px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 style="text-align: center; margin-bottom: 30px; color: #2c3e50;">毕昇编译器讨论课评分系统</h1>
+
+        <!-- 数据安全工具区 -->
+        <div class="security-tools">
+            <h4>🔒 数据安全工具</h4>
+            <p style="font-size: 13px; color: #666;">所有数据加密存储在本地浏览器，建议定期备份</p>
+            <div class="tool-group">
+                <button class="btn btn-info" onclick="backupData()">备份数据</button>
+                <button class="btn btn-info" onclick="restoreData()">恢复数据</button>
+                <button class="btn btn-danger" onclick="clearData()" style="margin-left: auto;">清空本地数据</button>
+            </div>
+        </div>
+
+        <!-- 标签页导航 -->
+        <div class="tab-container">
+            <div class="tabs">
+                <div class="tab active" data-tab="import">1. 分组人员导入</div>
+                <div class="tab" data-tab="intra-group">2. 组内评分</div>
+                <div class="tab" data-tab="inter-group">3. 组间评分</div>
+                <div class="tab" data-tab="teacher">4. 教师评分</div>
+                <div class="tab" data-tab="result">5. 成绩结果</div>
+            </div>
+
+            <!-- 1. 分组人员导入 -->
+            <div class="tab-content active" id="import">
+                <div class="form-group">
+                    <label>导入模板下载</label>
+                    <div class="import-template">
+                        <a href="javascript:downloadTemplate()">点击下载Excel导入模板</a>
+                        <p style="margin-top: 5px; color: #666;">模板格式：第一列"小组编号"，第二列"姓名"（示例：Group1, 张三）</p>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>上传Excel文件</label>
+                    <input type="file" id="excel-upload" accept=".xlsx, .xls">
+                </div>
+                <button class="btn btn-primary" onclick="importExcel()">确认导入</button>
+                <div class="table-container" id="import-table-container" style="margin-top: 30px;">
+                    <h3>导入数据预览</h3>
+                    <table id="import-table">
+                        <thead>
+                            <tr>
+                                <th>小组编号</th>
+                                <th>姓名</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 导入后动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 2. 组内评分 -->
+            <div class="tab-content" id="intra-group">
+                <div class="group-selector">
+                    <label>选择小组</label>
+                    <select id="intra-group-select">
+                        <option value="">请先导入分组数据</option>
+                    </select>
+                </div>
+                <div class="weight-setting">
+                    <div class="weight-item">
+                        <label>组内评分权重（%）</label>
+                        <input type="number" id="intra-weight" value="30" min="0" max="100">
+                        <p style="font-size: 12px; color: #666; margin-top: 5px;">最终成绩将按此权重计算</p>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="intra-group-table">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>组内评分（0-100分）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 动态生成组员列表 -->
+                        </tbody>
+                    </table>
+                </div>
+                <button class="btn btn-success" style="margin-top: 20px;" onclick="saveIntraGroupScore()">保存组内评分</button>
+                <div class="alert alert-success hidden" id="intra-success">评分保存成功！</div>
+            </div>
+
+            <!-- 3. 组间评分 -->
+            <div class="tab-content" id="inter-group">
+                <div class="weight-setting">
+                    <div class="weight-item">
+                        <label>组间评分权重（%）</label>
+                        <input type="number" id="inter-weight" value="40" min="0" max="100">
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="inter-group-table">
+                        <thead>
+                            <tr>
+                                <th>小组编号</th>
+                                <th>组间评分（0-100分）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 动态生成小组列表 -->
+                        </tbody>
+                    </table>
+                </div>
+                <button class="btn btn-success" style="margin-top: 20px;" onclick="saveInterGroupScore()">保存组间评分</button>
+                <div class="alert alert-success hidden" id="inter-success">评分保存成功！</div>
+            </div>
+
+            <!-- 4. 教师评分 -->
+            <div class="tab-content" id="teacher">
+                <div class="weight-setting">
+                    <div class="weight-item">
+                        <label>教师评分权重（%）</label>
+                        <input type="number" id="teacher-weight" value="30" min="0" max="100">
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="teacher-table">
+                        <thead>
+                            <tr>
+                                <th>小组编号</th>
+                                <th>教师评分（0-100分）</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 动态生成小组列表 -->
+                        </tbody>
+                    </table>
+                </div>
+                <button class="btn btn-success" style="margin-top: 20px;" onclick="saveTeacherScore()">保存教师评分</button>
+                <div class="alert alert-success hidden" id="teacher-success">评分保存成功！</div>
+            </div>
+
+            <!-- 5. 成绩结果 -->
+            <div class="tab-content" id="result">
+                <div class="alert alert-info" id="score-rule">
+                    <strong>评分规则：</strong><br>
+                    1. 组内平均分（AGS）= 小组个人评分之和 ÷ 小组人数<br>
+                    2. 小组成绩（GS）= 组间评分×权重 + 教师评分×权重<br>
+                    3. 个人成绩（PS）=（个人组内评分÷组内平均分）×小组成绩<br>
+                    4. 最终成绩 = 个人成绩（PS）×组内评分权重 + 小组成绩（GS）×（1-组内评分权重）
+                </div>
+                <div class="table-container">
+                    <table id="result-table">
+                        <thead>
+                            <tr>
+                                <th>小组编号</th>
+                                <th>姓名</th>
+                                <th>组内评分</th>
+                                <th>组内平均分</th>
+                                <th>组间评分</th>
+                                <th>教师评分</th>
+                                <th>小组成绩（GS）</th>
+                                <th>个人成绩（PS）</th>
+                                <th>最终成绩</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 计算后动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+                <button class="btn btn-warning" style="margin-top: 20px; margin-right: 10px;" onclick="calculateResult()">计算成绩</button>
+                <button class="btn btn-danger" style="margin-top: 20px;" onclick="exportExcel()">导出Excel结果</button>
+                <div class="alert alert-success hidden" id="calculate-success">成绩计算成功！</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入Excel处理库和加密库 -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/crypto-js@4.2.0/crypto-js.min.js"></script>
+
+    <script>
+        // 全局配置
+        const CONFIG = {
+            STORAGE_KEY: 'bisheng_compiler_scoring',
+            ENCRYPT_KEY: 'bisheng_2024_compiler', // 加密密钥（可修改为自定义密钥）
+            VERSION: '1.0.0'
+        };
+
+        // 全局数据存储
+        let data = {
+            groups: {}, // 分组数据：{ groupId: [name1, name2, ...] }
+            groupList: [], // 小组编号列表
+            intraScores: {}, // 组内评分：{ groupId: { name: score } }
+            interScores: {}, // 组间评分：{ groupId: score }
+            teacherScores: {}, // 教师评分：{ groupId: score }
+            results: [], // 最终成绩结果
+            weights: { // 权重配置
+                intra: 30,
+                inter: 40,
+                teacher: 30
+            },
+            timestamp: new Date().getTime() // 最后更新时间
+        };
+
+        // 初始化：从本地存储加载数据（解密）
+        function initData() {
+            try {
+                const encryptedData = localStorage.getItem(CONFIG.STORAGE_KEY);
+                if (encryptedData) {
+                    // 解密数据
+                    const bytes = CryptoJS.AES.decrypt(encryptedData, CONFIG.ENCRYPT_KEY);
+                    const decryptedData = JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+                    // 版本校验
+                    if (decryptedData.version === CONFIG.VERSION) {
+                        data = decryptedData.data;
+                        // 更新界面
+                        updateImportPreview();
+                        updateGroupSelector();
+                        showAlert('数据加载成功！', 'success');
+                    } else {
+                        showAlert('本地数据版本不匹配，已使用默认配置', 'error');
+                    }
+                }
+            } catch (e) {
+                showAlert('数据加载失败，已使用默认配置', 'error');
+                console.error('数据初始化失败：', e);
+            }
+        }
+
+        // 保存数据到本地存储（加密）
+        function saveDataToLocal() {
+            try {
+                data.timestamp = new Date().getTime();
+                const saveData = {
+                    version: CONFIG.VERSION,
+                    data: data,
+                    checksum: CryptoJS.MD5(JSON.stringify(data)).toString() // 数据校验和
+                };
+                // 加密存储
+                const encrypted = CryptoJS.AES.encrypt(
+                    JSON.stringify(saveData),
+                    CONFIG.ENCRYPT_KEY
+                ).toString();
+                localStorage.setItem(CONFIG.STORAGE_KEY, encrypted);
+                return true;
+            } catch (e) {
+                showAlert('数据保存失败，请手动备份', 'error');
+                console.error('数据保存失败：', e);
+                return false;
+            }
+        }
+
+        // 数据备份
+        function backupData() {
+            try {
+                const backupData = {
+                    system: '毕昇编译器讨论课评分系统',
+                    version: CONFIG.VERSION,
+                    timestamp: new Date().toLocaleString(),
+                    data: data
+                };
+                const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `毕昇编译器评分数据备份_${new Date().toLocaleDateString()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showAlert('数据备份成功！', 'success');
+            } catch (e) {
+                showAlert('数据备份失败', 'error');
+                console.error('备份失败：', e);
+            }
+        }
+
+        // 数据恢复
+        function restoreData() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    try {
+                        const backupData = JSON.parse(event.target.result);
+                        if (backupData.system !== '毕昇编译器讨论课评分系统') {
+                            showAlert('无效的备份文件', 'error');
+                            return;
+                        }
+                        data = backupData.data;
+                        saveDataToLocal();
+                        // 更新界面
+                        updateImportPreview();
+                        updateGroupSelector();
+                        showAlert('数据恢复成功！', 'success');
+                    } catch (e) {
+                        showAlert('数据恢复失败', 'error');
+                        console.error('恢复失败：', e);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        // 清空本地数据
+        function clearData() {
+            if (confirm('确定要清空所有本地数据吗？此操作不可恢复！')) {
+                localStorage.removeItem(CONFIG.STORAGE_KEY);
+                data = {
+                    groups: {},
+                    groupList: [],
+                    intraScores: {},
+                    interScores: {},
+                    teacherScores: {},
+                    results: [],
+                    weights: { intra: 30, inter: 40, teacher: 30 },
+                    timestamp: new Date().getTime()
+                };
+                // 重置界面
+                document.querySelector('#import-table tbody').innerHTML = '';
+                document.getElementById('intra-group-select').innerHTML = '<option value="">请先导入分组数据</option>';
+                document.querySelector('#intra-group-table tbody').innerHTML = '';
+                document.querySelector('#inter-group-table tbody').innerHTML = '';
+                document.querySelector('#teacher-table tbody').innerHTML = '';
+                document.querySelector('#result-table tbody').innerHTML = '';
+                showAlert('本地数据已清空', 'success');
+            }
+        }
+
+        // 显示提示框
+        function showAlert(message, type = 'info') {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            document.querySelector('.container').insertBefore(alertDiv, document.querySelector('.tab-container'));
+            setTimeout(() => {
+                alertDiv.style.opacity = '0';
+                alertDiv.style.transition = 'opacity 0.5s';
+                setTimeout(() => alertDiv.remove(), 500);
+            }, 3000);
+        }
+
+        // 更新导入预览表格
+        function updateImportPreview() {
+            const tableBody = document.querySelector('#import-table tbody');
+            tableBody.innerHTML = '';
+            Object.keys(data.groups).forEach(groupId => {
+                data.groups[groupId].forEach(name => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${groupId}</td><td>${name}</td>`;
+                    tableBody.appendChild(tr);
+                });
+            });
+        }
+
+        // 更新组内评分的小组选择器
+        function updateGroupSelector() {
+            const select = document.getElementById('intra-group-select');
+            select.innerHTML = '';
+            if (data.groupList.length === 0) {
+                select.innerHTML = '<option value="">请先导入分组数据</option>';
+                return;
+            }
+            data.groupList.forEach(groupId => {
+                const option = document.createElement('option');
+                option.value = groupId;
+                option.textContent = groupId;
+                select.appendChild(option);
+            });
+            // 更新权重输入框
+            document.getElementById('intra-weight').value = data.weights.intra;
+            document.getElementById('inter-weight').value = data.weights.inter;
+            document.getElementById('teacher-weight').value = data.weights.teacher;
+        }
+
+        // 标签页切换
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                // 移除所有active类
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                // 添加当前active类
+                tab.classList.add('active');
+                const tabId = tab.getAttribute('data-tab');
+                document.getElementById(tabId).classList.add('active');
+                // 切换到对应标签页时加载数据
+                if (tabId === 'intra-group') loadIntraGroupData();
+                if (tabId === 'inter-group') loadInterGroupData();
+                if (tabId === 'teacher') loadTeacherGroupData();
+            });
+        });
+
+        // 1. 下载Excel模板
+        function downloadTemplate() {
+            const worksheet = XLSX.utils.json_to_sheet([
+                { "小组编号": "Group1", "姓名": "张三" },
+                { "小组编号": "Group1", "姓名": "李四" },
+                { "小组编号": "Group2", "姓名": "王五" },
+                { "小组编号": "Group2", "姓名": "赵六" }
+            ]);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "毕昇编译器讨论课分组模板");
+            XLSX.writeFile(workbook, "毕昇编译器讨论课分组导入模板.xlsx");
+        }
+
+        // 2. 导入Excel文件
+        function importExcel() {
+            const fileInput = document.getElementById('excel-upload');
+            const file = fileInput.files[0];
+            if (!file) {
+                showAlert("请选择Excel文件！", 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+                    // 解析分组数据
+                    const groups = {};
+                    const groupList = [];
+                    jsonData.forEach(item => {
+                        const groupId = item["小组编号"]?.toString().trim();
+                        const name = item["姓名"]?.toString().trim();
+                        if (!groupId || !name) return; // 跳过空数据
+                        if (!groups[groupId]) {
+                            groups[groupId] = [];
+                            groupList.push(groupId);
+                        }
+                        // 去重
+                        if (!groups[groupId].includes(name)) {
+                            groups[groupId].push(name);
+                        }
+                    });
+
+                    // 保存数据
+                    data.groups = groups;
+                    data.groupList = groupList;
+                    data.intraScores = {}; // 重置评分数据
+                    data.interScores = {};
+                    data.teacherScores = {};
+                    data.results = [];
+                    saveDataToLocal();
+
+                    // 显示导入预览
+                    updateImportPreview();
+                    updateGroupSelector();
+
+                    showAlert(`导入成功！共${groupList.length}个小组，${jsonData.length}名成员`, 'success');
+                } catch (e) {
+                    showAlert('导入失败，请检查文件格式', 'error');
+                    console.error('导入失败：', e);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // 3. 加载组内评分数据
+        function loadIntraGroupData() {
+            const select = document.getElementById('intra-group-select');
+            const groupId = select.value;
+            const tableBody = document.querySelector('#intra-group-table tbody');
+            tableBody.innerHTML = '';
+
+            if (!groupId || !data.groups[groupId]) {
+                return;
+            }
+
+            // 保存当前权重
+            data.weights.intra = parseInt(document.getElementById('intra-weight').value) || 30;
+            saveDataToLocal();
+
+            // 生成组员评分输入框
+            data.groups[groupId].forEach(name => {
+                const tr = document.createElement('tr');
+                const score = data.intraScores[groupId]?.[name] || '';
+                tr.innerHTML = `
+                    <td>${name}</td>
+                    <td><input type="number" class="intra-score" data-group="${groupId}" data-name="${name}" 
+                        value="${score}" min="0" max="100" step="0.1" required></td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // 保存组内评分
+        function saveIntraGroupScore() {
+            const select = document.getElementById('intra-group-select');
+            const groupId = select.value;
+            if (!groupId) {
+                showAlert("请选择小组！", 'error');
+                return;
+            }
+
+            const scores = {};
+            let isValid = true;
+            document.querySelectorAll(`.intra-score[data-group="${groupId}"]`).forEach(input => {
+                const name = input.getAttribute('data-name');
+                const score = parseFloat(input.value);
+                if (isNaN(score) || score < 0 || score > 100) {
+                    isValid = false;
+                    input.style.border = '1px solid red';
+                    setTimeout(() => input.style.border = '1px solid #ddd', 2000);
+                } else {
+                    scores[name] = score;
+                }
+            });
+
+            if (!isValid) {
+                showAlert("请输入有效的评分（0-100分）", 'error');
+                return;
+            }
+
+            data.intraScores[groupId] = scores;
+            saveDataToLocal();
+            document.getElementById('intra-success').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('intra-success').classList.add('hidden');
+            }, 2000);
+        }
+
+        // 4. 加载组间评分数据
+        function loadInterGroupData() {
+            const tableBody = document.querySelector('#inter-group-table tbody');
+            tableBody.innerHTML = '';
+
+            // 保存当前权重
+            data.weights.inter = parseInt(document.getElementById('inter-weight').value) || 40;
+            saveDataToLocal();
+
+            if (data.groupList.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="2">暂无小组数据</td></tr>';
+                return;
+            }
+
+            // 生成小组评分输入框
+            data.groupList.forEach(groupId => {
+                const tr = document.createElement('tr');
+                const score = data.interScores[groupId] || '';
+                tr.innerHTML = `
+                    <td>${groupId}</td>
+                    <td><input type="number" class="inter-score" data-group="${groupId}" 
+                        value="${score}" min="0" max="100" step="0.1" required></td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // 保存组间评分
+        function saveInterGroupScore() {
+            let isValid = true;
+            data.groupList.forEach(groupId => {
+                const input = document.querySelector(`.inter-score[data-group="${groupId}"]`);
+                if (input) {
+                    const score = parseFloat(input.value);
+                    if (isNaN(score) || score < 0 || score > 100) {
+                        isValid = false;
+                        input.style.border = '1px solid red';
+                        setTimeout(() => input.style.border = '1px solid #ddd', 2000);
+                    } else {
+                        data.interScores[groupId] = score;
+                    }
+                }
+            });
+
+            if (!isValid) {
+                showAlert("请输入有效的评分（0-100分）", 'error');
+                return;
+            }
+
+            saveDataToLocal();
+            document.getElementById('inter-success').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('inter-success').classList.add('hidden');
+            }, 2000);
+        }
+
+        // 5. 加载教师评分数据
+        function loadTeacherGroupData() {
+            const tableBody = document.querySelector('#teacher-table tbody');
+            tableBody.innerHTML = '';
+
+            // 保存当前权重
+            data.weights.teacher = parseInt(document.getElementById('teacher-weight').value) || 30;
+            saveDataToLocal();
+
+            if (data.groupList.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="2">暂无小组数据</td></tr>';
+                return;
+            }
+
+            // 生成小组评分输入框
+            data.groupList.forEach(groupId => {
+                const tr = document.createElement('tr');
+                const score = data.teacherScores[groupId] || '';
+                tr.innerHTML = `
+                    <td>${groupId}</td>
+                    <td><input type="number" class="teacher-score" data-group="${groupId}" 
+                        value="${score}" min="0" max="100" step="0.1" required></td>
+                `;
+                tableBody.appendChild(tr);
+            });
+        }
+
+        // 保存教师评分
+        function saveTeacherScore() {
+            let isValid = true;
+            data.groupList.forEach(groupId => {
+                const input = document.querySelector(`.teacher-score[data-group="${groupId}"]`);
+                if (input) {
+                    const score = parseFloat(input.value);
+                    if (isNaN(score) || score < 0 || score > 100) {
+                        isValid = false;
+                        input.style.border = '1px solid red';
+                        setTimeout(() => input.style.border = '1px solid #ddd', 2000);
+                    } else {
+                        data.teacherScores[groupId] = score;
+                    }
+                }
+            });
+
+            if (!isValid) {
+                showAlert("请输入有效的评分（0-100分）", 'error');
+                return;
+            }
+
+            saveDataToLocal();
+            document.getElementById('teacher-success').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('teacher-success').classList.add('hidden');
+            }, 2000);
+        }
+
+        // 6. 计算成绩
+        function calculateResult() {
+            // 验证数据完整性
+            if (data.groupList.length === 0) {
+                showAlert("请先导入分组数据！", 'error');
+                return;
+            }
+            if (Object.keys(data.interScores).length !== data.groupList.length) {
+                showAlert("请完成所有小组的组间评分！", 'error');
+                return;
+            }
+            if (Object.keys(data.teacherScores).length !== data.groupList.length) {
+                showAlert("请完成所有小组的教师评分！", 'error');
+                return;
+            }
+            // 验证组内评分完整性
+            for (const groupId of data.groupList) {
+                if (!data.intraScores[groupId] || Object.keys(data.intraScores[groupId]).length !== data.groups[groupId].length) {
+                    showAlert(`请完成${groupId}的组内评分！`, 'error');
+                    return;
+                }
+            }
+
+            // 获取最新权重
+            const intraWeight = data.weights.intra / 100;
+            const interWeight = data.weights.inter / 100;
+            const teacherWeight = data.weights.teacher / 100;
+            const results = [];
+
+            // 计算每个小组的成绩和个人成绩
+            data.groupList.forEach(groupId => {
+                const members = data.groups[groupId];
+                const intraScores = data.intraScores[groupId] || {};
+                const interScore = data.interScores[groupId];
+                const teacherScore = data.teacherScores[groupId];
+
+                // 计算组内平均分
+                let totalIntraScore = 0;
+                let validCount = 0;
+                members.forEach(name => {
+                    const score = intraScores[name] || 0;
+                    totalIntraScore += score;
+                    validCount++;
+                });
+                const ags = validCount > 0 ? (totalIntraScore / validCount).toFixed(2) : 0;
+
+                // 计算小组成绩 GS = 组间评分*权重 + 教师评分*权重
+                const gs = (interScore * interWeight + teacherScore * teacherWeight).toFixed(2);
+
+                // 计算每个成员的个人成绩和最终成绩
+                members.forEach(name => {
+                    const pgs = intraScores[name] || 0;
+                    const ps = ags > 0 ? ((pgs / ags) * parseFloat(gs)).toFixed(2) : 0;
+                    // 最终成绩 = 个人成绩×组内权重 + 小组成绩×(1-组内权重)
+                    const finalScore = (parseFloat(ps) * intraWeight + parseFloat(gs) * (1 - intraWeight)).toFixed(2);
+                    results.push({
+                        groupId,
+                        name,
+                        pgs: pgs.toFixed(2),
+                        ags,
+                        interScore: interScore.toFixed(2),
+                        teacherScore: teacherScore.toFixed(2),
+                        gs,
+                        ps,
+                        finalScore
+                    });
+                });
+            });
+
+            // 保存结果并显示
+            data.results = results;
+            saveDataToLocal();
+            const tableBody = document.querySelector('#result-table tbody');
+            tableBody.innerHTML = '';
+            results.forEach(item => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${item.groupId}</td>
+                    <td>${item.name}</td>
+                    <td>${item.pgs}</td>
+                    <td>${item.ags}</td>
+                    <td>${item.interScore}</td>
+                    <td>${item.teacherScore}</td>
+                    <td>${item.gs}</td>
+                    <td>${item.ps}</td>
+                    <td>${item.finalScore}</td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            document.getElementById('calculate-success').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('calculate-success').classList.add('hidden');
+            }, 2000);
+        }
+
+        // 7. 导出Excel结果
+        function exportExcel() {
+            if (data.results.length === 0) {
+                showAlert("请先计算成绩！", 'error');
+                return;
+            }
+
+            // 格式化导出数据
+            const exportData = data.results.map(item => ({
+                "小组编号": item.groupId,
+                "姓名": item.name,
+                "组内评分": item.pgs,
+                "组内平均分": item.ags,
+                "组间评分": item.interScore,
+                "教师评分": item.teacherScore,
+                "小组成绩（GS）": item.gs,
+                "个人成绩（PS）": item.ps,
+                "最终成绩": item.finalScore
+            }));
+
+            // 添加权重配置工作表
+            const weightSheet = XLSX.utils.json_to_sheet([
+                { "评分维度": "组内评分", "权重（%）": data.weights.intra },
+                { "评分维度": "组间评分", "权重（%）": data.weights.inter },
+                { "评分维度": "教师评分", "权重（%）": data.weights.teacher },
+                { "", "" },
+                { "评分规则": "小组成绩（GS）= 组间评分×权重 + 教师评分×权重" },
+                { "评分规则": "个人成绩（PS）=（个人组内评分÷组内平均分）×小组成绩" },
+                { "评分规则": "最终成绩 = 个人成绩×组内权重 + 小组成绩×(1-组内权重)" }
+            ]);
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(exportData), "评分结果");
+            XLSX.utils.book_append_sheet(workbook, weightSheet, "权重配置与评分规则");
+            XLSX.writeFile(workbook, `毕昇编译器讨论课评分结果_${new Date().toLocaleDateString()}.xlsx`);
+            showAlert("Excel导出成功！", 'success');
+        }
+
+        // 初始化组内评分小组选择器change事件
+        document.getElementById('intra-group-select').addEventListener('change', loadIntraGroupData);
+
+        // 监听权重输入框变化
+        document.getElementById('intra-weight').addEventListener('change', function() {
+            const value = parseInt(this.value) || 30;
+            if (value < 0) this.value = 0;
+            if (value > 100) this.value = 100;
+            data.weights.intra = parseInt(this.value);
+            saveDataToLocal();
+        });
+
+        document.getElementById('inter-weight').addEventListener('change', function() {
+            const value = parseInt(this.value) || 40;
+            if (value < 0) this.value = 0;
+            if (value > 100) this.value = 100;
+            data.weights.inter = parseInt(this.value);
+            saveDataToLocal();
+        });
+
+        document.getElementById('teacher-weight').addEventListener('change', function() {
+            const value = parseInt(this.value) || 30;
+            if (value < 0) this.value = 0;
+            if (value > 100) this.value = 100;
+            data.weights.teacher = parseInt(this.value);
+            saveDataToLocal();
+        });
+
+        // 页面加载时初始化数据
+        window.onload = initData;
+    </script>
+</body>
+</html>
